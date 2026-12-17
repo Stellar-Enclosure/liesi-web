@@ -107,18 +107,25 @@ export async function tryMergeRemoteTianshuBundle(
       record.data && typeof record.data === 'object'
         ? (record.data as Record<string, unknown>)
         : record
+    const targetNs =
+      typeof bundleRoot.pageCode === 'string' && bundleRoot.pageCode.trim()
+        ? bundleRoot.pageCode.trim()
+        : typeof bundleRoot.namespace === 'string' && bundleRoot.namespace.trim()
+          ? bundleRoot.namespace.trim()
+          : undefined
     const entries =
       bundleRoot.entries && typeof bundleRoot.entries === 'object'
         ? (bundleRoot.entries as Record<string, unknown>)
         : bundleRoot.messages && typeof bundleRoot.messages === 'object'
           ? (bundleRoot.messages as Record<string, unknown>)
-          : bundleRoot
+          : undefined
 
+    if (!entries) return
     for (const [key, val] of Object.entries(entries)) {
       if (val && typeof val === 'object' && !Array.isArray(val)) {
         i18next.addResourceBundle(locale, key, val, true, true)
-      } else if (typeof val === 'string' && key.includes('.')) {
-        i18next.addResource(locale, 'common', key, val)
+      } else if (typeof val === 'string' && targetNs && targetNs.startsWith('liesi')) {
+        i18next.addResource(locale, targetNs, key, val)
       }
     }
     mergedRemoteLocales.add(locale)

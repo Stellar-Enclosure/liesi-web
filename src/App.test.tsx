@@ -25,8 +25,8 @@ const sampleCampaigns = [
     tenantId: 1,
     appCode: 'smart-reader',
     campaignCode: 'SR_WELCOME_2026',
-    nameZh: 'Smart Reader 首发新客启航礼',
-    nameEn: 'Smart Reader Launch Welcome Pack',
+    nameZh: '首发新客启航礼',
+    nameEn: 'Launch Welcome Pack',
     campaignType: 'NEW_USER_GIFT',
     eduRequired: false,
     rewardPlanCode: 'PRO_MONTHLY',
@@ -37,8 +37,8 @@ const sampleCampaigns = [
     startAt: '2026-01-01T00:00:00Z',
     endAt: null,
     status: 'ACTIVE',
-    descriptionZh: '新注册用户一键领取 7 天 Pro 会员与 200 永久 AI 研读点数',
-    descriptionEn: 'Claim 7 days of Pro membership plus 200 permanent AI research credits',
+    descriptionZh: '新注册用户领取 7 天会员与 200 AI 点数',
+    descriptionEn: 'Claim 7 days of Pro membership plus 200 AI credits',
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
   },
@@ -47,8 +47,8 @@ const sampleCampaigns = [
     tenantId: 1,
     appCode: 'smart-reader',
     campaignCode: 'SR_EDU_SCHOLAR_2026',
-    nameZh: '高校科研 (.edu) 学术先锋计划',
-    nameEn: 'Academic (.edu) Scholar Pioneer Grant',
+    nameZh: '高校学术先锋计划',
+    nameEn: 'Academic Scholar Grant',
     campaignType: 'EDU_SCHOLAR_GIFT',
     eduRequired: true,
     rewardPlanCode: 'SCHOLAR',
@@ -59,8 +59,8 @@ const sampleCampaigns = [
     startAt: '2026-01-01T00:00:00Z',
     endAt: null,
     status: 'ACTIVE',
-    descriptionZh: '完成高校教育邮箱认证即可免费领取 30 天学术教育版与 500 永久 AI 点数',
-    descriptionEn: 'Verified .edu researchers receive 30 days of Scholar Edition and 500 permanent AI credits',
+    descriptionZh: '完成高校邮箱认证领取 30 天学术版与 500 AI 点数',
+    descriptionEn: 'Verified .edu researchers receive 30 days of Scholar Edition and 500 AI credits',
     createdAt: '2026-01-01T00:00:00Z',
     updatedAt: '2026-01-01T00:00:00Z',
   },
@@ -72,8 +72,8 @@ const sampleBatches = [
     tenantId: 1,
     appCode: 'smart-reader',
     batchCode: 'BATCH_SR_LAUNCH_2026',
-    titleZh: 'Smart Reader 2026 公测通用兑换码',
-    titleEn: 'Smart Reader 2026 Public Beta Promo',
+    titleZh: '2026 公测通用兑换码',
+    titleEn: '2026 Public Beta Promo',
     codeMode: 'PUBLIC_PROMO',
     rewardPlanCode: 'PRO_MONTHLY',
     rewardDays: 14,
@@ -87,7 +87,7 @@ const sampleBatches = [
   },
 ]
 
-describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
+describe('Liesi Web Workbench, WorkspaceList/WorkspaceTable UI, and Tianshu i18n', () => {
   beforeAll(async () => {
     await setupLiesiI18n()
   })
@@ -131,7 +131,7 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
     expect(enPages[2]?.label).toBe('Redeem Code Batches')
   })
 
-  it('connects workbenchHost & tianshuLocaleHost, switches zh-CN/en-US with Accept-Language, and handles campaign, redeem drawer, and reward retry interactions', async () => {
+  it('connects workbenchHost & tianshuLocaleHost, renders WorkspaceList/WorkspaceTable across pages without redundant intros, and handles filtering, drawers, and retry actions', async () => {
     localStorage.setItem(TIANQUAN_TOKEN_KEY, 'test-liesi-staff-token')
 
     let attachedPort: {
@@ -199,7 +199,15 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
           )
         }
         if (url.includes('/tianshu/api/v1/tianshu/i18n/public/bundle')) {
-          return Promise.resolve(jsonResponse({ success: true, data: {} }))
+          return Promise.resolve(
+            jsonResponse({
+              success: true,
+              data: {
+                pageCode: 'tianshu.auth',
+                messages: { 'common.retry': '重试' },
+              },
+            }),
+          )
         }
         if (url.endsWith('/api/v1/liesi/admin/overview')) {
           return Promise.resolve(
@@ -339,7 +347,7 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
     )
 
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    render(
+    const { container } = render(
       <I18nProvider>
         <AntdApp>
           <QueryClientProvider client={queryClient}>
@@ -356,7 +364,7 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
       )
     })
 
-    // 1. Present /workbench alias -> renders /overview in zh-CN
+    // 1. Present /workbench alias -> renders /overview in zh-CN without redundant header prose
     await act(async () => {
       const res = await attachedPort!.present({
         mode: 'show',
@@ -369,21 +377,19 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
     })
 
     expect(await screen.findByTestId('liesi-overview-page')).toBeInTheDocument()
-    expect(
-      await screen.findByText('列肆 · 营销增长与权益转化总览'),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Smart Reader 首发新客启航礼')).toBeInTheDocument()
+    expect(await screen.findByText('增长与履约构成')).toBeInTheDocument()
+    expect((await screen.findAllByText('首发新客启航礼')).length).toBeGreaterThan(0)
+    expect(screen.queryByText('列肆 · 营销增长与权益转化总览')).not.toBeInTheDocument()
+    expect(container.querySelector('[data-workspace-table="true"]')).not.toBeNull()
     expect(observedAcceptLanguages).toContain('zh-CN')
 
-    // 2. Switch locale to en-US via Portal tianshuLocaleHost bridge and verify UI + Accept-Language
+    // 2. Switch locale to en-US via Portal tianshuLocaleHost bridge
     await act(async () => {
       await hostChangeLocale?.('en-US')
     })
 
-    expect(
-      await screen.findByText('Liesi · Growth Conversion & Fulfillment Overview'),
-    ).toBeInTheDocument()
-    expect(await screen.findByText('Smart Reader Launch Welcome Pack')).toBeInTheDocument()
+    expect(await screen.findByText('Growth & Fulfillment Mix')).toBeInTheDocument()
+    expect((await screen.findAllByText('Launch Welcome Pack')).length).toBeGreaterThan(0)
     await waitFor(() => {
       expect(observedAcceptLanguages).toContain('en-US')
       expect(
@@ -393,7 +399,7 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
       ).toBe(true)
     })
 
-    // 3. Navigate to /campaigns, verify .edu badge and pause campaign toggle
+    // 3. Navigate to /campaigns -> verify WorkspaceList + WorkspaceTable, search filter, detail drawer, and status toggle
     await act(async () => {
       const res = await attachedPort!.present({
         mode: 'show',
@@ -405,8 +411,23 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
       expect(res).toEqual({ ok: true })
     })
 
-    expect(await screen.findByTestId('liesi-campaigns-page')).toBeInTheDocument()
+    const campaignsPage = await screen.findByTestId('liesi-campaigns-page')
+    expect(campaignsPage.querySelector('.se-tl-page')).not.toBeNull()
+    expect(campaignsPage.querySelector('[data-workspace-table="true"]')).not.toBeNull()
     expect(await screen.findByTestId('edu-badge-SR_EDU_SCHOLAR_2026')).toBeInTheDocument()
+
+    // Filter campaigns via WorkspaceList search bar
+    const searchInput = screen.getByPlaceholderText('Code / name / description')
+    fireEvent.change(searchInput, { target: { value: 'EDU_SCHOLAR' } })
+    fireEvent.click(screen.getByRole('button', { name: /Search/i }))
+    await waitFor(() => {
+      expect(screen.queryByText('Launch Welcome Pack')).not.toBeInTheDocument()
+      expect(screen.getByText('Academic Scholar Grant')).toBeInTheDocument()
+    })
+
+    // Reset search filter
+    fireEvent.click(screen.getByRole('button', { name: /Reset/i }))
+    expect(await screen.findByText('Launch Welcome Pack')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('toggle-campaign-SR_WELCOME_2026'))
     await waitFor(() => {
@@ -417,7 +438,7 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
       ).toBe(true)
     })
 
-    // 4. Navigate to /redeem-batches and open View Codes drawer for SMARTREADER2026
+    // 4. Navigate to /redeem-batches -> verify WorkspaceList + View Codes drawer with WorkspaceTable
     await act(async () => {
       const res = await attachedPort!.present({
         mode: 'show',
@@ -429,13 +450,14 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
       expect(res).toEqual({ ok: true })
     })
 
-    expect(await screen.findByTestId('liesi-redeem-page')).toBeInTheDocument()
-    expect(await screen.findByText('Smart Reader 2026 Public Beta Promo')).toBeInTheDocument()
+    const redeemPage = await screen.findByTestId('liesi-redeem-page')
+    expect(redeemPage.querySelector('.se-tl-page')).not.toBeNull()
+    expect(await screen.findByText('2026 Public Beta Promo')).toBeInTheDocument()
 
     fireEvent.click(screen.getByTestId('view-codes-BATCH_SR_LAUNCH_2026'))
     expect(await screen.findByText('SMARTREADER2026')).toBeInTheDocument()
 
-    // 5. Navigate to /referrals, switch to Reward Logs tab, and click Retry Grant
+    // 5. Navigate to /referrals -> verify WorkspaceList, switch to Reward Logs tab, and click Retry
     await act(async () => {
       const res = await attachedPort!.present({
         mode: 'show',
@@ -447,10 +469,12 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
       expect(res).toEqual({ ok: true })
     })
 
-    expect(await screen.findByTestId('liesi-referrals-page')).toBeInTheDocument()
+    const referralsPage = await screen.findByTestId('liesi-referrals-page')
+    expect(referralsPage.querySelector('.se-tl-page')).not.toBeNull()
     expect(await screen.findByText('SR8K2M9Q')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('tab', { name: /Bodu M2M Reward Fulfillment Logs/i }))
+    fireEvent.click(screen.getByRole('tab', { name: /Reward Logs/i }))
+    expect(await screen.findByText('Inviter Bonus')).toBeInTheDocument()
     const retryBtn = await screen.findByTestId('retry-reward-100005')
     fireEvent.click(retryBtn)
 
@@ -464,7 +488,7 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
     })
   })
 
-  it('renders standalone EnterpriseLayout mode and toggles locale via header button', async () => {
+  it('renders standalone EnterpriseLayout with concise branding and toggles locale via header button', async () => {
     window.history.pushState({}, '', '/liesi/overview')
     vi.stubGlobal(
       'fetch',
@@ -506,13 +530,15 @@ describe('Liesi Web Workbench, Tianshu i18n, and Operational Pages', () => {
     )
 
     expect(await screen.findByTestId('liesi-overview-page')).toBeInTheDocument()
+    expect(screen.getByText('列肆')).toBeInTheDocument()
+    expect(screen.queryByText('列肆 · 营销活动与裂变增长中心')).not.toBeInTheDocument()
+
     const langBtn = await screen.findByTestId('liesi-lang-toggle')
     expect(langBtn).toHaveTextContent('EN')
 
     fireEvent.click(langBtn)
-    expect(
-      await screen.findByText('Liesi · Growth Conversion & Fulfillment Overview'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('Growth & Fulfillment Mix')).toBeInTheDocument()
+    expect(screen.getByText('Liesi')).toBeInTheDocument()
     expect(screen.getByTestId('liesi-lang-toggle')).toHaveTextContent('中文')
   })
 })
